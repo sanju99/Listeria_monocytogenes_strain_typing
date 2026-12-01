@@ -9,6 +9,9 @@
 .snakemake/
 /phylogeny/
 *.tar.gz
+/bakta_results/
+*.fasta
+*.fastq.gz
 
 # sensitive data
 /data/
@@ -27,5 +30,6 @@ rules/additional_rules.smk
 
 # unused
 references/GCF_000008285.1_ASM828v1_genomic*
-*.ipynb
 scripts/data_curation.py
+gwas/
+novel_MLST_profiles/

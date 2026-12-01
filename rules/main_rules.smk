@@ -17,7 +17,6 @@ rule download_FASTQ_trim_adapters:
         fastq2 = temp(f"{sample_out_dir}/{{sample_ID}}_2.fastq"),
         fastq1_trimmed = f"{sample_out_dir}/fastp/{{sample_ID}}_R1.fastq.gz",
         fastq2_trimmed = f"{sample_out_dir}/fastp/{{sample_ID}}_R2.fastq.gz",
-        merged_reads = f"{sample_out_dir}/fastp/{{sample_ID}}_mergedReads.fastq.gz",
         fastp_html = f"{sample_out_dir}/fastp/{{sample_ID}}.html",
         fastp_json = f"{sample_out_dir}/fastp/{{sample_ID}}.json"
     params:
@@ -32,7 +31,7 @@ rule download_FASTQ_trim_adapters:
         8
     shell:
         """
-        fasterq-dump --split-files --outdir {params.sample_out_dir} {params.SRA_ID}
+        # fasterq-dump --split-files --outdir {params.sample_out_dir} {params.SRA_ID}
 
         # change the file names so that we can use them as declared in the input block
         mv {params.sample_out_dir}/{params.SRA_ID}_1.fastq {output.fastq1}
@@ -44,7 +43,6 @@ rule download_FASTQ_trim_adapters:
               --length_required {params.min_read_length} \
               --adapter_fasta {params.adapters_file} \
               --trim_poly_g --poly_g_min_len {params.poly_G_length} \
-              --merge --merged_out {output.merged_reads} \
               --thread {threads}
         """
 
@@ -55,7 +53,6 @@ rule spades_assembly:
     input:
         fastq1_trimmed = f"{sample_out_dir}/fastp/{{sample_ID}}_R1.fastq.gz",
         fastq2_trimmed = f"{sample_out_dir}/fastp/{{sample_ID}}_R2.fastq.gz",
-        merged_reads = f"{sample_out_dir}/fastp/{{sample_ID}}_mergedReads.fastq.gz",
     output:
         f"{sample_out_dir}/spades/contigs.fasta",
     params:
@@ -71,7 +68,6 @@ rule spades_assembly:
             --{params.spades_mode} \
             -1 {input.fastq1_trimmed} \
             -2 {input.fastq2_trimmed} \
-            --merged {input.merged_reads} \
             -o {params.output_dir} \
             --threads {threads}
         """
@@ -84,16 +80,12 @@ rule map_reads_to_ASM_compute_metrics:
         contigs_file = f"{sample_out_dir}/spades/contigs.fasta",
         fastq1_trimmed = f"{sample_out_dir}/fastp/{{sample_ID}}_R1.fastq.gz",
         fastq2_trimmed = f"{sample_out_dir}/fastp/{{sample_ID}}_R2.fastq.gz",
-        merged_reads = f"{sample_out_dir}/fastp/{{sample_ID}}_mergedReads.fastq.gz",
     output:
-        paired_reads_bam = temp(f"{sample_out_dir}/alignment/paired_reads.bam"),
-        merged_reads_bam = temp(f"{sample_out_dir}/alignment/merged_reads.bam"),
+        bam_file = temp(f"{sample_out_dir}/alignment/{{sample_ID}}.bam"),
+        bam_index = temp(f"{sample_out_dir}/alignment/{{sample_ID}}.bam.bai"),
         
-        combined_bam = temp(f"{sample_out_dir}/alignment/{{sample_ID}}.bam"),
-        combined_bam_index = temp(f"{sample_out_dir}/alignment/{{sample_ID}}.bam.bai"),
-        
-        combined_cram = f"{sample_out_dir}/alignment/{{sample_ID}}.cram",
-        combined_cram_index = f"{sample_out_dir}/alignment/{{sample_ID}}.cram.crai",
+        cram_file = f"{sample_out_dir}/alignment/{{sample_ID}}.cram",
+        cram_index = f"{sample_out_dir}/alignment/{{sample_ID}}.cram.crai",
 
         depth_file = f"{sample_out_dir}/alignment/{{sample_ID}}.depth.tsv.gz",
         flagstat_file = f"{sample_out_dir}/alignment/{{sample_ID}}.flagstat.tsv",
@@ -108,28 +100,22 @@ rule map_reads_to_ASM_compute_metrics:
         bwa index {input.contigs_file}
 
         # align the paired reads to the reference
-        bwa mem -t {threads} {input.contigs_file} {input.fastq1_trimmed} {input.fastq2_trimmed} | samtools view -b -@ {threads} | samtools sort -@ {threads} -o {output.paired_reads_bam}
-
-        # align the merged reads to the reference
-        bwa mem -t {threads} {input.contigs_file} {input.merged_reads} | samtools view -b -@ {threads} | samtools sort -@ {threads} -o {output.merged_reads_bam}
-
-        # merge the two BAMs and index
-        samtools merge {output.paired_reads_bam} {output.merged_reads_bam} -@ {threads} -o {output.combined_bam}
-        samtools index -@ {threads} {output.combined_bam}
+        bwa mem -t {threads} {input.contigs_file} {input.fastq1_trimmed} {input.fastq2_trimmed} | samtools view -b -@ {threads} | samtools sort -@ {threads} -o {output.bam_file}
+        samtools index -@ {threads} {output.bam_file}
 
         # compute coverage at all sites
-        samtools depth -aa {output.combined_bam} | gzip -c > {output.depth_file}
+        samtools depth -aa {output.bam_file} | gzip -c > {output.depth_file}
     
         # this is to get global assembly statistics. 
         # -O tsv makes it easier to read into pandas for analysis
-        samtools flagstat -@ {threads} -O tsv {output.combined_bam} > {output.flagstat_file}
+        samtools flagstat -@ {threads} -O tsv {output.bam_file} > {output.flagstat_file}
     
         # this is to get per-contig information.
-        samtools idxstats {output.combined_bam} > {output.idxstats_file}
+        samtools idxstats {output.bam_file} > {output.idxstats_file}
 
         # finally, create CRAM file to cut down on disk space
-        samtools view -T {input.contigs_file} -C -o {output.combined_cram} {output.combined_bam}
-        samtools index -@ {threads} {output.combined_cram}
+        samtools view -T {input.contigs_file} -C -o {output.cram_file} {output.bam_file}
+        samtools index -@ {threads} {output.cram_file}
         """
 
 

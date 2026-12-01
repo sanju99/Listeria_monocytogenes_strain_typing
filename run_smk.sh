@@ -15,4 +15,4 @@ snakemake --snakefile snakefile \
           --configfile config.yaml \
           --use-conda --conda-frontend mamba \
           --cores 16 --resources mem_mb=36000 \
-          --rerun-incomplete --keep-going --rerun-triggers mtime
+          --rerun-incomplete --keep-going --rerun-triggers mtime #--dry-run

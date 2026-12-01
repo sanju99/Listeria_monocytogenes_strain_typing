@@ -11,6 +11,7 @@ df_samples_runs = pd.read_csv(config['samples_file'])
 sample_SRA_dict = dict(zip(df_samples_runs['SampleName'], df_samples_runs['Run']))
 
 include: "rules/main_rules.smk"
+include: "rules/additional_rules.smk"
 
 # Define rules in the Snakefile
 
@@ -18,5 +19,7 @@ rule all:
     input:
         [f"{output_dir}/{sample_ID}/strain_typing/lineage_CC.csv" for sample_ID in sample_SRA_dict.keys()],
         [f"{output_dir}/{sample_ID}/assembly/quast/report.tsv" for sample_ID in sample_SRA_dict.keys()],
-        # [f"{output_dir}/{sample_ID}/genome_annotation/bakta/{sample_ID}.gff3" for sample_ID in sample_SRA_dict.keys()],
+        [f"{output_dir}/{sample_ID}/genome_annotation/bakta/{sample_ID}.gff3" for sample_ID in sample_SRA_dict.keys()],
+        [f"phylogeny/Full/core_genome_split_multiallelics.vcf"],
+        [f"{output_dir}/{sample_ID}/fastp/kraken/keep_read_names.txt.gz" for sample_ID in sample_SRA_dict.keys()],
         # [f"{output_dir}/{sample_ID}/strain_typing/cgMLST1748_blast_results.tsv.gz" for sample_ID in sample_SRA_dict.keys()],

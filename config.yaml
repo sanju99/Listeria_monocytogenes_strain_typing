@@ -1,5 +1,5 @@
 output_dir: "results"
-samples_file: "samples.csv"
+samples_file: "samples_full.csv"
 min_read_length: 50
 poly_G_length: 20
 spades_mode: 'isolate'
@@ -21,3 +21,5 @@ cgMLST1748_blast_DB: "references/cgMLST1748_blast_DB/listeria"
 
 bakta_db: "references/bakta_db"
 bakta_db_type: "light"
+genus: "Listeria"
+species: "monocytogenes"

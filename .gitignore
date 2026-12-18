@@ -12,6 +12,8 @@
 /bakta_results/
 *.fasta
 *.fastq.gz
+dashboard/data/latest_release/
+dashboard/data/WW_genomes/
 
 # sensitive data
 /data/
@@ -33,4 +35,3 @@ references/GCF_000008285.1_ASM828v1_genomic*
 scripts/data_curation.py
 gwas/
 novel_MLST_profiles/
-dashboard/data/latest_release/

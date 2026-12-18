@@ -1,0 +1,2 @@
+FILE,SCHEME,ST,STATUS,SCORE,ALLELES
+../data/WW_genomes/GCA_057144325.1/genome.fasta,listeria_2,224,PERFECT,100,abcZ(11);bglA(3);cat(12);dapE(38);dat(3);ldh(94);lhkA(2)

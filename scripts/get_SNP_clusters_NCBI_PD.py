@@ -2,7 +2,9 @@ import os, glob, subprocess
 import numpy as np
 import pandas as pd
 
-NCBI_SNP_clusters = pd.read_csv("../data/NCBI/PD/SNP_clusters.csv").rename(columns={'SNP cluster': 'SNP_cluster'})
+# I manually downloaded this file from NCBI pathogen detection website: https://www.ncbi.nlm.nih.gov/pathogens/tree/#Listeria
+# I put all 366 samples to search in a string in the search field, and it returned all samples, even those that don't a cluster at the time of searching
+NCBI_SNP_clusters = pd.read_csv("../data/NCBI_PD/SNP_clusters.csv").rename(columns={'SNP cluster': 'SNP_cluster'})
 NCBI_SNP_clusters[['Sample', 'SRA_ID']] = NCBI_SNP_clusters['Isolate identifiers'].str.replace('"', '').str.split(',', expand=True)
 
 # download SNP cluster data from NCBI FTP
